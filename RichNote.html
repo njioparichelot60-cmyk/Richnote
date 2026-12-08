@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101010">
+<title>Rich'note</title>
+<style>
+:root{--bg:#101010;--panel:#1b1b1b;--gold:#d6ad55;--text:#f5f1e8;--muted:#aaa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:25px 18px;background:#171717;border-bottom:1px solid #554323}
+header h1{color:var(--gold);margin:0;font-size:27px}
+header p{color:var(--muted);margin-bottom:0}
+main{max-width:700px;margin:auto;padding:16px}
+h2{color:var(--gold);font-size:20px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+nav button{white-space:nowrap}
+button{background:#292929;color:white;border:1px solid #66532f;padding:12px 15px;border-radius:9px;cursor:pointer}
+button.active,.primary{background:var(--gold);color:#171717;font-weight:bold}
+section{display:none}
+section.active{display:block}
+.card{background:var(--panel);padding:17px;border:1px solid #393329;border-radius:13px;margin:14px 0}
+input{width:100%;padding:13px;margin:6px 0 14px;background:#292929;border:1px solid #555;color:white;border-radius:8px;font-size:16px}
+label{font-size:14px;color:#ddd}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{color:var(--gold);font-size:25px;font-weight:bold}
+.subject{border-bottom:1px solid #444;padding:12px 0}
+.subject:last-child{border:0}
+.small{font-size:13px;color:var(--muted)}
+.danger{border-color:#a44;color:#ff8888}
+footer{text-align:center;padding:25px;color:#888;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>✦ Rich'note</h1>
+<p>Bienvenue Richelot — Gestion universitaire</p>
+</header>
+
+<main>
+<nav>
+<button class="active" onclick="show('home',this)">Accueil</button>
+<button onclick="show('grades',this)">Mes notes</button>
+<button onclick="show('simulator',this)">Simulateur</button>
+<button onclick="show('settings',this)">Paramètres</button>
+</nav>
+
+<section id="home" class="active">
+<div class="card">
+<h2>Mon tableau de bord</h2>
+<p>Ma moyenne générale</p>
+<div class="stat" id="average">0,00 / 20</div>
+<p class="small">Calculée à partir des matières enregistrées</p>
+</div>
+<div class="card">
+<h2>Ma progression</h2>
+<p>Matières enregistrées : <b id="count">0</b></p>
+<p>Notes enregistrées : <b id="graded">0</b></p>
+</div>
+<div class="card">
+<h2>Bienvenue dans Rich'note</h2>
+<p>Ton espace personnel de suivi des résultats universitaires.</p>
+</div>
+</section>
+
+<section id="grades">
+<div class="card">
+<h2>Ajouter une matière</h2>
+<label>Nom de la matière</label>
+<input id="name" placeholder="Ex : Programmation web">
+<label>Note TPE / 20 (10 %)</label>
+<input id="tpe" type="number" min="0" max="20" step="0.01" placeholder="Note TPE">
+<label>Note CC / 20 (20 %)</label>
+<input id="cc" type="number" min="0" max="20" step="0.01" placeholder="Note CC">
+<label>Note examen / 20 (70 %)</label>
+<input id="exam" type="number" min="0" max="20" step="0.01" placeholder="Note examen">
+<button class="primary" onclick="addSubject()">Enregistrer la matière</button>
+</div>
+<div class="card">
+<h2>Mes matières</h2>
+<div id="subjects">Aucune matière enregistrée.</div>
+</div>
+</section>
+
+<section id="simulator">
+<div class="card">
+<h2>Simulateur de moyenne</h2>
+<p class="small">Teste différentes notes avant ton examen.</p>
+<label>Note TPE / 20</label>
+<input id="stpe" type="number" min="0" max="20" placeholder="0 à 20" oninput="simulate()">
+<label>Note CC / 20</label>
+<input id="scc" type="number" min="0" max="20" placeholder="0 à 20" oninput="simulate()">
+<label>Note examen / 20</label>
+<input id="sexam" type="number" min="0" max="20" placeholder="0 à 20" oninput="simulate()">
+<h2>Résultat simulé</h2>
+<div class="stat" id="result">0,00 / 20</div>
+</div>
+</section>
+
+<section id="settings">
+<div class="card">
+<h2>Informations sur le calcul</h2>
+<p>TPE : 10 %</p>
+<p>Contrôle continu : 20 %</p>
+<p>Examen normal : 70 %</p>
+<p class="small">Formule : (TPE × 0,10) + (CC × 0,20) + (Examen × 0,70).</p>
+</div>
+<div class="card">
+<h2>Mes données</h2>
+<p class="small">Les matières sont conservées dans le stockage local de ce navigateur.</p>
+<button onclick="exportData()">Exporter mes données</button>
+<br><br>
+<button class="danger" onclick="clearData()">Effacer toutes mes données</button>
+</div>
+</section>
+</main>
+
+<footer>Rich'note © 2026 — Ton parcours universitaire</footer>
+
+<script>
+let subjects=JSON.parse(localStorage.getItem('richnote_data')||'[]');
+
+function save(){
+localStorage.setItem('richnote_data',JSON.stringify(subjects));
+render();
+}
+
+function show(id,btn){
+document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+}
+
+function average(s){
+return s.tpe*.10+s.cc*.20+s.exam*.70;
+}
+
+function addSubject(){
+let name=document.getElementById('name').value.trim();
+let tpe=Number(document.getElementById('tpe').value);
+let cc=Number(document.getElementById('cc').value);
+let exam=Number(document.getElementById('exam').value);
+
+if(!name){alert('Entre le nom de la matière.');return;}
+if([tpe,cc,exam].some((n,i)=> {
+let v=[tpe,cc,exam][i];
+return !Number.isFinite(v)||v<0||v>20;
+})){
+alert('Entre les trois notes entre 0 et 20.');return;
+}
+
+subjects.push({name,tpe,cc,exam});
+save();
+['name','tpe','cc','exam'].forEach(id=>document.getElementById(id).value='');
+alert('Matière enregistrée !');
+}
+
+function render(){
+let container=document.getElementById('subjects');
+container.innerHTML='';
+subjects.forEach((s,i)=>{
+let div=document.createElement('div');
+div.className='subject';
+let title=document.createElement('b');
+title.textContent=s.name;
+let detail=document.createElement('p');
+detail.className='small';
+detail.textContent='TPE : '+s.tpe+' | CC : '+s.cc+' | Examen : '+s.exam;
+let result=document.createElement('p');
+result.className='stat';
+result.textContent=average(s).toFixed(2).replace('.',',')+'/20';
+let del=document.createElement('button');
+del.className='danger';
+del.textContent='Supprimer';
+del.onclick=()=>{if(confirm('Supprimer cette matière ?')){subjects.splice(i,1);save();}};
+div.append(title,detail,result,del);
+container.appendChild(div);
+});
+if(!subjects.length)container.textContent='Aucune matière enregistrée.';
+let avg=subjects.length?subjects.reduce((a,s)=>a+average(s),0)/subjects.length:0;
+document.getElementById('average').textContent=avg.toFixed(2).replace('.',',')+' / 20';
+document.getElementById('count').textContent=subjects.length;
+document.getElementById('graded').textContent=subjects.length*3;
+}
+
+function simulate(){
+let t=Number(document.getElementById('stpe').value)||0;
+let c=Number(document.getElementById('scc').value)||0;
+let e=Number(document.getElementById('sexam').value)||0;
+let valid=[t,c,e].every(n=>n>=0&&n<=20);
+document.getElementById('result').textContent=valid?
+(t*.1+c*.2+e*.7).toFixed(2).replace('.',',')+' / 20':'Notes invalides';
+}
+
+function exportData(){
+let blob=new Blob([JSON.stringify(subjects,null,2)],{type:'application/json'});
+let url=URL.createObjectURL(blob);
+let a=document.createElement('a');
+a.href=url;a.download='RichNote-sauvegarde.json';a.click();
+URL.revokeObjectURL(url);
+}
+
+function clearData(){
+if(confirm('Attention : supprimer définitivement toutes les matières ?')){
+subjects=[];save();
+}
+}
+render();
+</script>
+</body>
+</html>
